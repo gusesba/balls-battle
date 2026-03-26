@@ -1,0 +1,39 @@
+/android/
+# Diretórios de build/export
+/export/
+/build/
+
+# Arquivos de exportação
+*.apk
+*.aab
+*.exe
+*.zip
+*.pck
+
+# Cache e arquivos temporários do Godot
+.import/
+.godot/
+.export/
+export.cfg
+export_presets.cfg
+
+# Arquivos de sistema
+.DS_Store
+Thumbs.db
+
+# Arquivos de editor/IDE
+.vscode/
+.idea/
+*.suo
+*.user
+*.userprefs
+
+# Logs
+*.log
+
+# Arquivos temporários
+*.tmp
+
+# Arquivos de debug/profiling
+*.mono/
+data_*/
