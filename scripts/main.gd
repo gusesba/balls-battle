@@ -24,7 +24,7 @@ var stat_labels := {}
 func _ready() -> void:
 	anchors_preset = Control.PRESET_FULL_RECT
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	custom_minimum_size = Vector2(1280.0, 860.0)
+	custom_minimum_size = Vector2.ZERO
 	_build_ui()
 	game_state = GameState.new(int(Time.get_unix_time_from_system()))
 	_refresh_ui()
@@ -45,58 +45,60 @@ func _physics_process(delta: float) -> void:
 func _build_ui() -> void:
 	var root_margin := MarginContainer.new()
 	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root_margin.add_theme_constant_override("margin_left", 18)
-	root_margin.add_theme_constant_override("margin_top", 16)
-	root_margin.add_theme_constant_override("margin_right", 18)
-	root_margin.add_theme_constant_override("margin_bottom", 16)
+	root_margin.add_theme_constant_override("margin_left", 14)
+	root_margin.add_theme_constant_override("margin_top", 10)
+	root_margin.add_theme_constant_override("margin_right", 14)
+	root_margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(root_margin)
 
 	var root_vbox := VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 12)
+	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.add_theme_constant_override("separation", 6)
 	root_margin.add_child(root_vbox)
 
 	var title_label := Label.new()
 	title_label.text = "BALLS BATTLE"
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 28)
+	title_label.add_theme_font_size_override("font_size", 20)
 	title_label.add_theme_color_override("font_color", Color("3a1214"))
 	root_vbox.add_child(title_label)
 
 	var stats_row := HBoxContainer.new()
-	stats_row.add_theme_constant_override("separation", 10)
+	stats_row.add_theme_constant_override("separation", 6)
 	root_vbox.add_child(stats_row)
 	for stat_name in ["Round", "Gold", "Trophies", "Lives", "Level"]:
 		var card := _create_panel()
-		card.custom_minimum_size = Vector2(140.0, 52.0)
+		card.custom_minimum_size = Vector2(100.0, 36.0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stats_row.add_child(card)
 		var label := Label.new()
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_color_override("font_color", Color("341216"))
-		label.add_theme_font_size_override("font_size", 17)
+		label.add_theme_font_size_override("font_size", 14)
 		card.add_child(label)
 		stat_labels[stat_name] = label
 
 	message_label = Label.new()
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message_label.add_theme_color_override("font_color", Color("3a1214"))
-	message_label.add_theme_font_size_override("font_size", 16)
+	message_label.add_theme_font_size_override("font_size", 12)
 	root_vbox.add_child(message_label)
 
 	var content_row := HBoxContainer.new()
 	content_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_row.add_theme_constant_override("separation", 12)
+	content_row.add_theme_constant_override("separation", 6)
 	root_vbox.add_child(content_row)
 
 	var shop_panel := _create_panel()
-	shop_panel.custom_minimum_size = Vector2(300.0, 0.0)
+	shop_panel.custom_minimum_size = Vector2(228.0, 0.0)
 	content_row.add_child(shop_panel)
 	var shop_box := VBoxContainer.new()
-	shop_box.add_theme_constant_override("separation", 8)
+	shop_box.add_theme_constant_override("separation", 4)
 	shop_panel.add_child(shop_box)
 	shop_box.add_child(_section_title("Shop"))
-	shop_box.add_child(_minor_text("Fighters cost 3 gold. Items require one selected fighter."))
+	shop_box.add_child(_minor_text("Fighters 3g. Items need selection."))
 	for index in range(5):
 		var fighter_button := _create_action_button()
 		fighter_button.pressed.connect(_on_buy_fighter.bind(index))
@@ -108,12 +110,17 @@ func _build_ui() -> void:
 		item_button.pressed.connect(_on_buy_item.bind(index))
 		shop_box.add_child(item_button)
 		item_buttons.append(item_button)
+	var economy_row := HBoxContainer.new()
+	economy_row.add_theme_constant_override("separation", 4)
+	shop_box.add_child(economy_row)
 	buy_xp_button = _create_action_button()
+	buy_xp_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy_xp_button.pressed.connect(_on_buy_xp)
-	shop_box.add_child(buy_xp_button)
+	economy_row.add_child(buy_xp_button)
 	reroll_button = _create_action_button()
+	reroll_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reroll_button.pressed.connect(_on_reroll)
-	shop_box.add_child(reroll_button)
+	economy_row.add_child(reroll_button)
 
 	var arena_panel := _create_panel()
 	arena_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -122,49 +129,49 @@ func _build_ui() -> void:
 	arena_view = ArenaViewScript.new()
 	arena_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	arena_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	arena_view.custom_minimum_size = Vector2(700.0, 760.0)
+	arena_view.custom_minimum_size = Vector2(320.0, 360.0)
 	arena_view.fighter_selected.connect(_on_fighter_selected)
 	arena_view.move_requested.connect(_on_move_requested)
 	arena_panel.add_child(arena_view)
 
 	var info_panel := _create_panel()
-	info_panel.custom_minimum_size = Vector2(320.0, 0.0)
+	info_panel.custom_minimum_size = Vector2(228.0, 0.0)
 	content_row.add_child(info_panel)
 	var info_box := VBoxContainer.new()
 	info_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info_box.add_theme_constant_override("separation", 8)
+	info_box.add_theme_constant_override("separation", 4)
 	info_panel.add_child(info_box)
 	info_box.add_child(_section_title("Selected Unit"))
 	selected_label = Label.new()
 	selected_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selected_label.add_theme_color_override("font_color", Color("341216"))
-	selected_label.add_theme_font_size_override("font_size", 15)
-	selected_label.custom_minimum_size = Vector2(0.0, 124.0)
+	selected_label.add_theme_font_size_override("font_size", 12)
+	selected_label.custom_minimum_size = Vector2(0.0, 56.0)
 	info_box.add_child(selected_label)
 	info_box.add_child(_section_title("Round Log"))
 	activity_label = Label.new()
 	activity_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	activity_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	activity_label.add_theme_color_override("font_color", Color("341216"))
-	activity_label.add_theme_font_size_override("font_size", 15)
+	activity_label.add_theme_font_size_override("font_size", 12)
 	info_box.add_child(activity_label)
 	info_box.add_child(_section_title("Rules Snapshot"))
 	info_box.add_child(_minor_text("Win 10 rounds to finish the run. Lose 5 lives and the season ends. Weapon Master activates with 2 different melee classes on the active board."))
 
 	var action_row := HBoxContainer.new()
-	action_row.add_theme_constant_override("separation", 10)
+	action_row.add_theme_constant_override("separation", 6)
 	root_vbox.add_child(action_row)
 	start_button = _create_action_button()
 	start_button.text = "Start Combat"
-	start_button.custom_minimum_size = Vector2(220.0, 46.0)
+	start_button.custom_minimum_size = Vector2(150.0, 34.0)
 	start_button.pressed.connect(_on_start_combat)
 	action_row.add_child(start_button)
 	new_run_button = _create_action_button()
 	new_run_button.text = "New Run"
-	new_run_button.custom_minimum_size = Vector2(180.0, 46.0)
+	new_run_button.custom_minimum_size = Vector2(126.0, 34.0)
 	new_run_button.pressed.connect(_on_new_run)
 	action_row.add_child(new_run_button)
-	action_row.add_child(_minor_text("Management: drag fighters between board and bench. Combat: fully automatic and deterministic after launch."))
+	
 
 func _create_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -173,18 +180,18 @@ func _create_panel() -> PanelContainer:
 	style.border_color = Color("371216")
 	style.set_border_width_all(3)
 	style.set_corner_radius_all(14)
-	style.content_margin_left = 12
-	style.content_margin_top = 10
-	style.content_margin_right = 12
-	style.content_margin_bottom = 10
+	style.content_margin_left = 8
+	style.content_margin_top = 6
+	style.content_margin_right = 8
+	style.content_margin_bottom = 6
 	panel.add_theme_stylebox_override("panel", style)
 	return panel
 
 func _create_action_button() -> Button:
 	var button := Button.new()
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.custom_minimum_size = Vector2(0.0, 58.0)
-	button.add_theme_font_size_override("font_size", 14)
+	button.custom_minimum_size = Vector2(0.0, 34.0)
+	button.add_theme_font_size_override("font_size", 12)
 	button.add_theme_color_override("font_color", Color("321013"))
 	button.add_theme_stylebox_override("normal", _button_style(Color("f7ef73"), Color("371216")))
 	button.add_theme_stylebox_override("hover", _button_style(Color("fff49a"), Color("371216")))
@@ -198,16 +205,16 @@ func _button_style(background: Color, border: Color) -> StyleBoxFlat:
 	style.border_color = border
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(10)
-	style.content_margin_left = 10
-	style.content_margin_top = 8
-	style.content_margin_right = 10
-	style.content_margin_bottom = 8
+	style.content_margin_left = 8
+	style.content_margin_top = 6
+	style.content_margin_right = 8
+	style.content_margin_bottom = 6
 	return style
 
 func _section_title(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", Color("371216"))
 	return label
 
@@ -217,7 +224,7 @@ func _minor_text(text: String) -> Label:
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.add_theme_color_override("font_color", Color("4a1c1f"))
-	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_font_size_override("font_size", 12)
 	return label
 
 func _refresh_ui() -> void:

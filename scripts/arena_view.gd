@@ -105,24 +105,24 @@ func _draw_management() -> void:
 	var board_centers = _board_slot_centers(arena)
 	for index in range(board_centers.size()):
 		var slot_data = board_slots[index]
-		_draw_slot(board_centers[index], 34.0, bool(slot_data.get("unlocked", true)))
+		_draw_slot(board_centers[index], _board_slot_radius(arena), bool(slot_data.get("unlocked", true)))
 		var fighter = slot_data.get("fighter")
 		if fighter != null:
 			var draw_center = board_centers[index]
 			if _is_dragging_slot("board", index):
 				draw_center = drag_position
-			_draw_management_token(draw_center, fighter, bool(fighter.get("selected", false)))
+			_draw_management_token(draw_center, fighter, bool(fighter.get("selected", false)), _board_token_scale(arena))
 	var bench_slots = management_state.get("bench_slots", [])
 	var bench_centers = _bench_slot_centers(bench)
 	for index in range(bench_centers.size()):
 		var slot_data = bench_slots[index]
-		_draw_slot(bench_centers[index], 25.0, true)
+		_draw_slot(bench_centers[index], _bench_slot_radius(bench), true)
 		var fighter = slot_data.get("fighter")
 		if fighter != null:
 			var draw_center = bench_centers[index]
 			if _is_dragging_slot("bench", index):
 				draw_center = drag_position
-			_draw_management_token(draw_center, fighter, bool(fighter.get("selected", false)), 0.82)
+			_draw_management_token(draw_center, fighter, bool(fighter.get("selected", false)), _bench_token_scale(bench))
 	_draw_center_text("Drag to move  |  Drop on same class to merge", Vector2(size.x * 0.5, bench.position.y + bench.size.y + 32.0), 15, BORDER_COLOR)
 
 func _draw_combat() -> void:
@@ -152,7 +152,7 @@ func _draw_combat() -> void:
 		var weapon_position = _combat_to_screen(fighter["weapon_position"], board, base_size)
 		var radius = _combat_scale(float(fighter["radius"]), board, base_size)
 		var weapon_radius = _combat_scale(float(fighter["weapon_radius"]), board, base_size)
-		var colors = _fighter_colors(String(fighter["class_id"]))
+		var colors = _team_colors(String(fighter["team"]))
 		var body_fill = colors[0].darkened(0.06)
 		var outline = colors[1]
 		if fighter["team"] == "ghost":
@@ -165,7 +165,7 @@ func _draw_combat() -> void:
 			draw_circle(weapon_position, maxf(3.0, weapon_radius), Color(outline_color.r, outline_color.g, outline_color.b, 0.92 * alpha))
 		draw_circle(center, radius, body_color)
 		draw_arc(center, radius + 2.0, 0.0, TAU, 32, outline_color, 3.0)
-		_draw_center_text(String(fighter["short_name"]), center + Vector2(0.0, -2.0), int(radius * 0.95), BORDER_COLOR)
+
 		_draw_center_text(str(int(ceil(float(fighter["health"])))), center + Vector2(0.0, radius + 13.0), 14, BORDER_COLOR)
 	var freeze_remaining := float(combat_state.get("freeze_remaining", 0.0))
 	if freeze_remaining > 0.0:
@@ -217,7 +217,7 @@ func _draw_slot(center: Vector2, radius: float, unlocked: bool) -> void:
 		draw_line(center + Vector2(-12.0, 12.0), center + Vector2(12.0, -12.0), BORDER_COLOR, 2.0)
 
 func _draw_management_token(center: Vector2, fighter: Dictionary, is_selected: bool, scale: float = 1.0) -> void:
-	var colors = _fighter_colors(String(fighter["class_id"]))
+	var colors = _team_colors("player")
 	var radius := 24.0 * scale
 	if int(fighter.get("level", 1)) >= 2:
 		radius += 4.0
@@ -226,19 +226,17 @@ func _draw_management_token(center: Vector2, fighter: Dictionary, is_selected: b
 	draw_circle(center + Vector2(2.0, 4.0), radius + 2.0, Color(0.25, 0.05, 0.1, 0.18))
 	draw_circle(center, radius, colors[0])
 	draw_arc(center, radius + 1.0, 0.0, TAU, 32, colors[1], 3.0)
-	_draw_center_text(String(fighter["short_name"]), center + Vector2(0.0, -2.0), int(15 * scale), BORDER_COLOR)
+
 	_draw_center_text("%d" % int(fighter["level"]), center + Vector2(0.0, radius + 12.0), int(12 * scale), BORDER_COLOR)
 	if float(fighter.get("temporary_max_hp_bonus", 0.0)) > 0.0 or float(fighter.get("temporary_damage_bonus", 0.0)) > 0.0:
 		draw_circle(center + Vector2(radius - 2.0, -radius + 2.0), 6.5, Color("f7ef73"))
 	if int(fighter.get("merge_xp", 0)) > 0:
 		_draw_center_text("%d/3" % int(fighter["merge_xp"]), center + Vector2(0.0, -radius - 10.0), int(11 * scale), BORDER_COLOR)
 
-func _fighter_colors(class_id: String) -> Array:
-	var fighter_def = GameData.get_fighter_def(class_id)
-	return [
-		fighter_def.get("color", PLAYER_COLOR),
-		fighter_def.get("accent", BORDER_COLOR),
-	]
+func _team_colors(team: String) -> Array:
+	if team == "ghost":
+		return [ENEMY_COLOR, BORDER_COLOR]
+	return [PLAYER_COLOR, BORDER_COLOR]
 
 func _draw_center_text(text: String, center: Vector2, font_size: int, color: Color, shadow_color: Color = Color("2f0b12")) -> void:
 	var font = ThemeDB.fallback_font
@@ -270,20 +268,47 @@ func _bench_slot_centers(bench_rect: Rect2) -> Array:
 		centers.append(Vector2(bench_rect.position.x + spacing * (index + 0.5), bench_rect.get_center().y))
 	return centers
 
+func _board_slot_radius(board_rect: Rect2) -> float:
+	return clampf(board_rect.size.x * 0.095, 26.0, 34.0)
+
+func _board_token_scale(board_rect: Rect2) -> float:
+	return clampf(board_rect.size.x / 360.0, 0.74, 1.0)
+
+func _bench_spacing(bench_rect: Rect2) -> float:
+	return bench_rect.size.x / 8.0
+
+func _bench_slot_radius(bench_rect: Rect2) -> float:
+	return clampf(_bench_spacing(bench_rect) * 0.34, 14.0, 25.0)
+
+func _bench_token_scale(bench_rect: Rect2) -> float:
+	return clampf(_bench_spacing(bench_rect) / 52.0, 0.56, 0.82)
+
+func _board_pick_radius(board_rect: Rect2) -> float:
+	return _board_slot_radius(board_rect) + 4.0
+
+func _bench_pick_radius(bench_rect: Rect2) -> float:
+	return _bench_slot_radius(bench_rect) + 4.0
+
+func _board_drop_radius(board_rect: Rect2) -> float:
+	return _board_slot_radius(board_rect) + 8.0
+
+func _bench_drop_radius(bench_rect: Rect2) -> float:
+	return _bench_slot_radius(bench_rect) + 6.0
+
 func _pick_fighter(point: Vector2) -> Dictionary:
 	var board_rect = _board_rect()
 	var board_slots = management_state.get("board_slots", [])
 	var board_centers = _board_slot_centers(board_rect)
 	for index in range(min(board_centers.size(), board_slots.size())):
 		var fighter = board_slots[index].get("fighter")
-		if fighter != null and point.distance_to(board_centers[index]) <= 32.0:
+		if fighter != null and point.distance_to(board_centers[index]) <= _board_pick_radius(board_rect):
 			return {"zone": "board", "index": index, "uid": fighter["uid"]}
 	var bench_rect = _bench_rect(board_rect)
 	var bench_slots = management_state.get("bench_slots", [])
 	var bench_centers = _bench_slot_centers(bench_rect)
 	for index in range(min(bench_centers.size(), bench_slots.size())):
 		var fighter = bench_slots[index].get("fighter")
-		if fighter != null and point.distance_to(bench_centers[index]) <= 26.0:
+		if fighter != null and point.distance_to(bench_centers[index]) <= _bench_pick_radius(bench_rect):
 			return {"zone": "bench", "index": index, "uid": fighter["uid"]}
 	return {}
 
@@ -294,12 +319,12 @@ func _pick_slot(point: Vector2) -> Dictionary:
 	for index in range(min(board_centers.size(), board_slots.size())):
 		if not bool(board_slots[index].get("unlocked", true)):
 			continue
-		if point.distance_to(board_centers[index]) <= 38.0:
+		if point.distance_to(board_centers[index]) <= _board_drop_radius(board_rect):
 			return {"zone": "board", "index": index}
 	var bench_rect = _bench_rect(board_rect)
 	var bench_centers = _bench_slot_centers(bench_rect)
 	for index in range(bench_centers.size()):
-		if point.distance_to(bench_centers[index]) <= 30.0:
+		if point.distance_to(bench_centers[index]) <= _bench_drop_radius(bench_rect):
 			return {"zone": "bench", "index": index}
 	return {}
 

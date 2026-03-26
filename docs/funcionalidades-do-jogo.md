@@ -265,9 +265,10 @@ A formula pratica muda por classe, mas em geral:
 - Nao usa hit melee como fonte principal de dano.
 - Dispara projeteis a cada `3` segundos.
 - Comeca cada combate com `1` projetil por disparo.
-- Cada hit de projetil bem-sucedido aumenta `projectiles_per_shot` em `+1`.
-- O limite e `100` projeteis por disparo.
-- Esse crescimento tambem so dura no combate atual.
+- Comeca cada combate com `1` ricochete em parede permitido por projetil.
+- Cada hit de projetil bem-sucedido aumenta em `+1` o numero de ricochetes em parede disponiveis para os proximos projeteis daquele arqueiro no mesmo combate.
+- A quantidade de projeteis por disparo permanece fixa em `1`.
+- O crescimento de ricochetes so dura no combate atual.
 
 ## Shield
 
@@ -300,10 +301,9 @@ A formula pratica muda por classe, mas em geral:
 
 O `Shield` tambem tem comportamento defensivo especial:
 
-- Ao receber dano direto de melee ou Runner, o dano e refletido para o atacante.
-- O defensor com escudo nao recebe esse dano direto.
-- Projeteis que acertam o corpo ou a arma do Shield tambem podem ser refletidos.
-- Quando o refletor e um Shield, o projetil muda de dono/time.
+- A reflexao acontece apenas quando o projetil encosta na arma giratoria do Shield.
+- Nessa situacao, o projetil muda de time/dono.
+- Se o golpe atingir o corpo do Shield, ele recebe dano normalmente.
 
 ## Runner
 
@@ -406,14 +406,17 @@ Quando o congelamento termina:
 ## Projeteis
 
 - Projeteis nao colidem entre si.
-- Projeteis tambem ricocheteiam nas paredes da arena.
+- Projeteis do `Bow` podem ricochetear nas paredes um numero limitado de vezes.
+- Cada projetil nasce com a quantidade de ricochetes em parede que o arqueiro tinha no momento do disparo.
+- Se um projetil tocar a parede sem ricochetes restantes, ele e destruido.
 - Se atingirem um inimigo valido, aplicam dano e normalmente sao destruidos.
-- Se acertarem um `Shield`, podem ser refletidos em vez de causar dano normal.
+- Se acertarem a arma de um `Shield`, podem ser refletidos em vez de causar dano normal.
 
 ## Paredes da arena
 
 - As paredes sao elasticas.
-- Lutadores e projeteis quicam nas bordas, invertendo o componente da velocidade correspondente.
+- Lutadores sempre quicam nas bordas, invertendo o componente da velocidade correspondente.
+- Projeteis do `Bow` consomem `1` carga de ricochete a cada colisao com parede.
 
 ## Fim do combate
 
@@ -435,7 +438,7 @@ Os seguintes acumuladores existem so dentro de um combate e resetam no proximo:
 
 - bonus de dano acumulado do `Sword`
 - velocidade de rotacao acumulada do `Dagger`
-- quantidade de projeteis por disparo do `Bow`
+- quantidade de ricochetes em parede dos projeteis do `Bow`
 - tamanho acumulado do `Shield`
 - velocidade maxima acumulada do `Runner`
 - buffs temporarios de `Apple` e `Training Sword`
@@ -480,3 +483,7 @@ Para evitar ambiguidade, estas mecanicas nao estao implementadas hoje:
 A run usa um `run_seed` gerado ao abrir o jogo.
 Enquanto o app continua aberto, o botao `New Run` reinicia a run reutilizando esse mesmo seed da sessao atual.
 Na pratica, isso significa que, dentro da mesma abertura do jogo, a sequencia de loja/ghosts tende a se repetir.
+
+
+
+

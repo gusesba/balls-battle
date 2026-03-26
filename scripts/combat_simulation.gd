@@ -243,6 +243,7 @@ func _spawn_bow_projectiles(archer: Dictionary) -> void:
 			"velocity": direction * float(archer["projectile_speed"]),
 			"radius": float(archer["projectile_radius"]),
 			"damage": float(archer["base_damage"]) + float(archer["weapon_damage"]),
+			"remaining_wall_bounces": int(archer["projectile_wall_bounces"]),
 		})
 
 func _update_projectiles(dt: float) -> void:
@@ -250,7 +251,8 @@ func _update_projectiles(dt: float) -> void:
 		if not projectile["alive"]:
 			continue
 		projectile["position"] += projectile["velocity"] * dt
-		_bounce_entity(projectile)
+		if _bounce_projectile_from_walls(projectile):
+			continue
 		if _projectile_bounced_from_weapon(projectile):
 			continue
 		for defender in fighters:
@@ -258,10 +260,6 @@ func _update_projectiles(dt: float) -> void:
 				continue
 			if projectile["position"].distance_to(defender["position"]) > float(projectile["radius"]) + float(defender["radius"]):
 				continue
-			if defender["class_id"] == "shield":
-				_reflect_projectile(projectile, defender)
-				_append_event("%s rebateu projeteis." % defender["display_name"])
-				break
 			_damage_unit(defender, float(projectile["damage"]), "%s acertou a distancia." % defender["display_name"])
 			_award_bow_hit(int(projectile["owner_uid"]))
 			projectile["alive"] = false
@@ -316,9 +314,6 @@ func _apply_runner_hit(runner: Dictionary, defender: Dictionary) -> void:
 func _apply_damage_from_source(attacker: Dictionary, defender: Dictionary, amount: float, attack_kind: String) -> bool:
 	if amount <= 0.0 or not attacker["alive"] or not defender["alive"]:
 		return false
-	if defender["class_id"] == "shield" and attack_kind != "reflected":
-		_damage_unit(attacker, amount, "%s refletiu o golpe." % defender["display_name"])
-		return false
 	_damage_unit(defender, amount, "%s sofreu impacto." % defender["display_name"])
 	return true
 
@@ -341,7 +336,7 @@ func _apply_on_hit_effect(attacker: Dictionary) -> void:
 func _award_bow_hit(owner_uid: int) -> void:
 	for fighter in fighters:
 		if int(fighter["uid"]) == owner_uid and fighter["class_id"] == "bow":
-			fighter["projectiles_per_shot"] = mini(100, int(fighter["projectiles_per_shot"]) + 1)
+			fighter["projectile_wall_bounces"] = int(fighter["projectile_wall_bounces"]) + 1
 			return
 
 func _damage_unit(unit: Dictionary, amount: float, message: String) -> void:
@@ -376,6 +371,41 @@ func _visual_weapon_position(fighter: Dictionary) -> Vector2:
 	if orbit_distance <= 0.0:
 		return fighter["position"]
 	return fighter["position"] + Vector2.RIGHT.rotated(float(fighter["angle"])) * orbit_distance
+
+func _bounce_projectile_from_walls(projectile: Dictionary) -> bool:
+	var rect = _arena_rect()
+	var position: Vector2 = projectile["position"]
+	var velocity: Vector2 = projectile["velocity"]
+	var radius := float(projectile["radius"])
+	var bounced := false
+	if position.x - radius < rect.position.x:
+		position.x = rect.position.x + radius
+		velocity.x = absf(velocity.x)
+		bounced = true
+	elif position.x + radius > rect.position.x + rect.size.x:
+		position.x = rect.position.x + rect.size.x - radius
+		velocity.x = -absf(velocity.x)
+		bounced = true
+	if position.y - radius < rect.position.y:
+		position.y = rect.position.y + radius
+		velocity.y = absf(velocity.y)
+		bounced = true
+	elif position.y + radius > rect.position.y + rect.size.y:
+		position.y = rect.position.y + rect.size.y - radius
+		velocity.y = -absf(velocity.y)
+		bounced = true
+	if not bounced:
+		projectile["position"] = position
+		projectile["velocity"] = velocity
+		return false
+	var remaining := int(projectile.get("remaining_wall_bounces", 0))
+	if remaining <= 0:
+		projectile["alive"] = false
+		return true
+	projectile["remaining_wall_bounces"] = remaining - 1
+	projectile["position"] = position
+	projectile["velocity"] = velocity
+	return false
 
 func _bounce_entity(entity: Dictionary) -> void:
 	var rect = _arena_rect()
